@@ -11,7 +11,9 @@
 #define LPUN '.' //punto
 #define LBOL 'O' //bola
 #define LPAR '#' //pared
-#define LFAN 'f' //fantasma
+#define LFAN 'g' //casa fantasma
+#define LPAC 'p' //casa pacman
+#define LFRU 'f' //casa fruta
 
 //tiempo de duracion de bola (en segundos)
 #define TBOL 5.0 //inicial
@@ -29,9 +31,9 @@
 //personajes: posicones en el array
 #define PACMAN 0 //pacman
 #define BLINKY 1 //rojo: persigue a pacman
-#define PINKY 2  //rosa: anpunta a la posicion siguiente que ocupara pacman
+#define PINKY 2  //magenta: anpunta a la posicion siguiente que ocupara pacman
 #define INKY 3 //cyan: calcula dos posiciones por delante de pacman, calcula el vector de blinky a esa posicion, duplica el vector y esa es la posicion
-#define CLYDE 4 //naranja: cuando la distancia de pacman es superior a 8 lo persigue, si no va siempre a la esquina inferior derecha
+#define CLYDE 4 //verde: cuando la distancia de pacman es superior a 8 lo persigue, si no va siempre a la esquina inferior derecha
 
 #define PERSONAJES (CLYDE+1) //numero total de personajes
 
@@ -46,11 +48,11 @@
 
 //estados del fantasma
 #define INACTIVO 0 //el fantasma no esta activo
-#define NORMAL 1 //fantasma normal
-#define MIEDOSO 2 //el fantasma esta en estado de miedo
-#define MUERTO 3 //el fantasma ha sido muerto
+#define NORMAL 1 //pacman/fantasma normal
+#define MIEDOSO 2 //el fantasma esta en estado de miedo (azul)
+#define MUERTO 3 //pafantasma ha sido muerto (dos ojos blancos)
 
-//TIPOS
+//TIPOS_pacman
 
 typedef unsigned char Uchar;
 typedef signed char Schar;
@@ -68,7 +70,18 @@ typedef struct {
     Posicion posicion;
 } Personaje;
 
-typedef char Mapa[LABW][LABH];
+typedef struct {
+    Uchar pared : 1;
+    Uchar punto : 1;
+    Uchar bola : 1;
+    Uchar casa_fantasma : 1;
+    Uchar casa_pacman : 1;
+    Uchar casa_fruta : 1;
+    Uchar hay_fruta : 1;
+    Uchar hay_personaje : 1;
+} Localizacion;
+
+typedef Localizacion Mapa[LABW][LABH];
 
 //Variables
 
@@ -77,6 +90,7 @@ extern Ushort score;
 extern Ushort high_score;
 extern Uchar level; //maximo nivel 255
 extern Mapa mapa; //mapa actual
+extern Ushort comida; //contaje de todos los puntos que hay
 
 //FUNCIONES
 
@@ -93,11 +107,18 @@ Uchar pos_equ(Posicion a,Posicion b);
 
 // Mapa
 
-void mapa_new();
+void map_new();
 //se define el mapa a partir del nivel
 
-void mapa_show();
+void map_shw();
 //muestra el mapa por pantalla
 
+// Personajes
+
+void per_new();
+//definicion de todos los personajes
+
+void per_shw();
+//se muestran los personajes
 
 

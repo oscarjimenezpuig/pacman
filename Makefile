@@ -1,87 +1,150 @@
-#MAKEFILE FILES
+# ============================================================
+# PROYECTO
+# ============================================================
+
+TARGET = pacman
+SRCS   = curse.c pacman.c
+
+# Archivo que almacena el tipo de compilación
+# N = normal
+# R = release
+# D = debug
+COMPILATION_FILE = compilation
+
+
+# ============================================================
+# COMPILADOR
+# ============================================================
+
 CC = gcc
-CFLAGS = -Wall -g
-PACK = ar
-PFLAGS = -rcs
-DIR_EXE = ejecutable
-DIR_LIB = libreria
-DIR_OBJ = objetos
-DIR_ERR = errores
-LIB_PROPIAS = ./librerias_propias
-OBJS = $(SCRS:*.c=$*.o)
 
-.PHONY: all
+CFLAGS = -Wall -Wextra
+LDFLAGS = 
+LDLIBS = -lncurses
 
-all: limpia_pantalla crear_dir_err crear_dir_obj crear_dir_exe crea_objetos crea_ejecutable
+# Ejemplos:
+# LDLIBS += -lm
+# LDLIBS += -lX11
 
-library: limpia_pantalla crear_dir_err crear_dir_obj crear_dir_lib crea_objetos crear_empaquetado copia_cabecera
 
-clean: limpia_temporales limpia_objetos limpia_errores
+# ============================================================
+# LIBRERIA ESTATICA
+# ============================================================
 
-crea_objetos: $(SCRS)
-	export LIB_PROPIAS	
-	$(CC) $(CFLAGS) -I$(LIB_PROPIAS) -c $(SCRS)
-	mv *.o ./$(DIR_OBJ)/
+AR      = ar
+ARFLAGS = rcs
 
-crea_ejecutable: $(OBJS)
-	$(CC) -L$(LIB_PROPIAS) -o $(NAME) $(OBJS) $(INCLUDES) -lm
-	mv $(NAME) ./$(DIR_EXE)
 
-crear_empaquetado:
-	$(PACK) $(PFLAGS) lib$(NAME).a ./$(DIR_OBJ)/*.o
-	mv lib$(NAME).a ./$(DIR_LIB)
+# ============================================================
+# TIPO DE COMPILACION
+# ============================================================
 
-copia_cabecera:
-	cp *.h $(DIR_LIB)
+MODE = N
 
-crear_dir_obj:
-	mkdir -p $(DIR_OBJ)
-	chmod +744 $(DIR_OBJ)
+ifeq ($(MAKECMDGOALS),release)
+	MODE = R
+	CFLAGS += -O3
+endif
 
-crear_dir_exe:
-	mkdir -p $(DIR_EXE)
-	chmod +744 $(DIR_EXE)
+ifeq ($(MAKECMDGOALS),debug)
+	MODE = D
+	CFLAGS += -g -fsanitize=address,undefined
+	LDFLAGS += -fsanitize=address,undefined
+endif
 
-crear_dir_lib:
-	mkdir -p $(DIR_LIB)
-	chmod +744 $(DIR_LIB)
 
-crear_dir_err:
-	mkdir -p $(DIR_ERR)
-	chmod +744 $(DIR_ERR)
+# ============================================================
+# OBJETOS
+# ============================================================
 
-limpia_pantalla:
+OBJS = $(SRCS:.c=.o)
+
+
+# ============================================================
+# TARGETS
+# ============================================================
+
+.PHONY: all release debug package clean clear_screen
+
+
+# ============================================================
+# COMPILACION NORMAL
+# ============================================================
+
+all: clear_screen check_compilation $(TARGET)
+	@echo "N" > $(COMPILATION_FILE)
+	@echo "Normal compilation"
+
+
+# ============================================================
+# RELEASE
+# ============================================================
+
+release: clear_screen check_compilation $(TARGET)
+	@echo "R" > $(COMPILATION_FILE)
+	@echo "Release compilation"
+
+
+# ============================================================
+# DEBUG
+# ============================================================
+
+debug: clear_screen check_compilation $(TARGET)
+	@echo "D" > $(COMPILATION_FILE)
+	@echo "Debug compilation"
+
+
+# ============================================================
+# EJECUTABLE
+# ============================================================
+
+$(TARGET): $(OBJS)
+	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+
+# ============================================================
+# OBJETOS
+# ============================================================
+
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+
+# ============================================================
+# LIBRERIA ESTATICA
+# ============================================================
+
+package: $(OBJS)
+	$(AR) $(ARFLAGS) lib$(TARGET).a $(OBJS)
+
+
+# ============================================================
+# COMPROBAR TIPO DE COMPILACION
+# ============================================================
+
+check_compilation:
+	@if [ ! -f $(COMPILATION_FILE) ]; then \
+		echo "No previous compilation."; \
+		rm -f $(OBJS) $(TARGET) lib$(TARGET).a; \
+	elif [ "$$(cat $(COMPILATION_FILE))" != "$(MODE)" ]; then \
+		echo "Compilation mode changed: $$(cat $(COMPILATION_FILE)) -> $(MODE)"; \
+		rm -f $(OBJS) $(TARGET) lib$(TARGET).a; \
+	else \
+		echo "Compilation mode unchanged: $(MODE)"; \
+	fi
+
+
+# ============================================================
+# LIMPIAR PANTALLA
+# ============================================================
+
+clear_screen:
 	clear
-	
-limpia_temporales:
-	rm -f *.*~
-	rm -f Makefile~
-	rm -f .*.swp
-	rm -f .*.*.un~
-	rm -f .Makefile.un~
 
-limpia_objetos: 
-	rm -R $(DIR_OBJ)
 
-limpia_errores:
-	rm -R $(DIR_ERR)
+# ============================================================
+# LIMPIEZA
+# ============================================================
 
-run:
-	clear 
-	./$(DIR_EXE)/$(NAME)
-
-debug:
-	clear
-	gdb $(DIR_EXE)/$(NAME);
-
-check:
-	clear
-	valgrind --log-file=./$(DIR_ERR)/informe --tool=memcheck --leak-check=full ./$(DIR_EXE)/$(NAME)
-	cat ./$(DIR_ERR)/informe
-
-#MAKEFILE VARIABLE
-
-NAME = pacman 
-SCRS = curse.c pacman.c
-INCLUDES = -lncurses #-lX11
-
+clean:
+	rm -f $(OBJS) $(TARGET) lib$(TARGET).a
