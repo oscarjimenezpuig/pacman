@@ -21,14 +21,15 @@
 #define MBOL 2 //minimo
 
 //relacion de la velocidad de fantasmas respecto a pacman (vp/vf)
-#define RVPF 2.0 //inicial
-#define VVPF 0.1 //variacion
-#define MVPF 0.5 //minimo
+#define RVPC 4 //el pacman se movera cada cuatro turnos
+#define RVPF 8 //los fantasmas se moveran cada 8 turnos
+#define VVPF -1 //variacion
+#define MVPF 2B //minimo
 
 //numero de laberintos
 #define LABS 1
 
-//personajes: posicones en el array
+//personajes: posiciones en el array
 #define PACMAN 0 //pacman
 #define BLINKY 1 //rojo: persigue a pacman
 #define PINKY 2  //magenta: anpunta a la posicion siguiente que ocupara pacman
@@ -51,6 +52,18 @@
 #define NORMAL 1 //pacman/fantasma normal
 #define MIEDOSO 2 //el fantasma esta en estado de miedo (azul)
 #define MUERTO 3 //pafantasma ha sido muerto (dos ojos blancos)
+
+//puntuacion
+#define PUNTO 10
+#define BOLA 50
+#define FANTASMA 200 //el primer fantasma de la pildora
+
+//banderas
+#define FQUIT 1 //bandera del quit
+#define FMIEDO 2 //bandera que indica que los fantasmas estan en estado miedoso
+
+//miedo fantasmas
+#define MIETICK 1000 //numero de ticks que los fantasmas estan en miedo
 
 //TIPOS_pacman
 
@@ -91,6 +104,9 @@ extern Ushort high_score;
 extern Uchar level; //maximo nivel 255
 extern Mapa mapa; //mapa actual
 extern Ushort comida; //contaje de todos los puntos que hay
+extern Uchar fanvel; //velocidad de los fantasmas
+extern Ushort fanpun; //puntuacion del fantasma
+extern Uchar flag; //banderas
 
 //FUNCIONES
 
@@ -103,7 +119,9 @@ Uchar dir_pos(Posicion d,Posicion o);
 //a partir del destino y del origen obtenemos la direccion
 
 Uchar pos_equ(Posicion a,Posicion b);
-//igualdad de posiciones
+//igualdad de posicion
+Ushort pos_dis(Posicion a,Posicion b);
+//distancia Manhattan entre dos posiciones
 
 // Mapa
 
@@ -120,5 +138,9 @@ void per_new();
 
 void per_shw();
 //se muestran los personajes
+
+void fan_mie();
+//mira si los fantasmas estan o no en estado de miedo
+
 
 

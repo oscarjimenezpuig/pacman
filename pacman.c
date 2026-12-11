@@ -40,6 +40,15 @@ Uchar pos_equ(Posicion a,Posicion b) {
     return (a.x==b.x && a.y==b.y);
 }
 
+static inline Uchar ABS(Schar a) {
+    return (a>0)?a:-a;
+}
+
+Ushort pos_dis(Posicion a,Posicion b) {
+    return ABS(a.x-b.x)+ABS(a.y-b.y);
+}
+
+
 //Mapa
 
 Mapa mapa;
@@ -54,11 +63,11 @@ void map_new() {
                             "#.####.#.#########.#.####.#",
                             "#......#...........#......#",
                             "######.#####.#.#####.######",
-                            "######.#...........#.######",
+                            "#......#...........#......#",
                             "######.#####   #####.######",
-                            "      ..#gg     gg#..      ",
+                            " ........#gg   gg#........ ",
                             "######.#############.######",
-                            "######.#....fpf....#.######",
+                            "#......#....fpf....#......#",
                             "######.#####.#.#####.######",
                             "#......#...........#......#",
                             "#.####.#.#########.#.####.#",
@@ -110,8 +119,7 @@ void map_shw() {
             Localizacion l=mapa[c][f];
             char ch=0;
             if(l.pared) {
-                INK=BLUE;
-                ATR=REVERSE;
+                BKG=WHITE;
                 ch=' ';
             } else if(l.punto || l.bola) {
                 INK=WHITE;
@@ -123,6 +131,7 @@ void map_shw() {
                 COL=c+CI;
                 printc(ch);
                 ATR=NONE;
+                INK=BKG=NONE;
             }
         }
     }
@@ -131,20 +140,24 @@ void map_shw() {
 //Personajes
 
 Personaje personaje[PERSONAJES];
+Uchar fanvel=RVPF;
+Ushort fanpun=0;
+Ushort score=0;
+Uchar flag=0;
 
 void per_new() {
-    for(Uchar k=0;k<PERSONAJES;k++) {
+    for(Uchar k=PACMAN;k<=CLYDE;k++) {
         Personaje* p=personaje+k;
         p->estado=NORMAL;
         Uchar pos=0;
         for(Uchar i=0;i<LABW && !pos;i++) {
             for(Uchar j=0;j<LABH && !pos;j++) {
                 Localizacion* l=&(mapa[i][j]);
-                if(k==0 && l->casa_pacman) {
+                if(k==PACMAN && l->casa_pacman==1) {
                     p->posicion=(Posicion){i,j};
                     pos=1;
                     l->hay_personaje=1;
-                } else if(l->casa_fantasma && !l->hay_personaje) {
+                } else if(k!=PACMAN && l->casa_fantasma==1 && !l->hay_personaje) {
                     p->posicion=(Posicion){i,j};
                     pos=1;
                     l->hay_personaje=1;
@@ -157,11 +170,11 @@ void per_new() {
 void per_shw() {
     const int CI=(COLS-LABW)/2;
     const int FI=(ROWS-LABH)/2;
-    for(Uchar k=0;k<PERSONAJES;k++) {
+    for(Uchar k=PACMAN;k<=CLYDE;k++) {
         char chr=0;
         Personaje p=personaje[k];
-        if(p.estado==NORMAL) {
-            if(k==0) {
+        if(p.estado==NORMAL) { 
+            if(k==PACMAN) {
                 INK=YELLOW;
                 ATR=BOLD;
                 chr='@';
@@ -169,22 +182,186 @@ void per_shw() {
                 BKG=(k==1)?RED:(k==2)?MAGENTA:(k==3)?CYAN:GREEN;
                 INK=WHITE;
                 ATR=BOLD;
-                chr=168;
+                chr='"';
+            }
+        } else if(p.estado==MIEDOSO) {
+            if(k>=BLINKY && k<=CLYDE) {
+                BKG=BLUE;
+                ATR=BOLD;
+                INK=WHITE;
+                chr='"';
+            }
+        } else if(p.estado==MUERTO) {
+            if(k>=BLINKY && k<=CLYDE) {
+                INK=WHITE;
+                ATR=BOLD;
+                chr='"';
             }
         }
         if(chr) {
             COL=p.posicion.x+CI;
             ROW=p.posicion.y+FI;
             printc(chr);
+            ATR=NONE;
+            INK=BKG=BLACK;
         }
+    }
+}
+
+static Uchar per_in_pos(Posicion p) {
+    //devuelve el numero de personaje que esta en esa posicion
+    Uchar k=PACMAN;
+    for(;k<=CLYDE;k++) {
+        if(pos_equ(personaje[k].posicion,p)) break;
+    }
+    return k;
+}
+
+static Uchar per_can_mov(Uchar numper,Posicion* f) {
+    if(f->x<0) f->x=LABW-1;
+    if(f->x>=LABW) f->x=0;
+    Localizacion* l=&(mapa[f->x][f->y]);
+    Personaje* p=personaje+numper;
+    Uchar move=0;
+    if(l->hay_personaje) {
+        Uchar choca=per_in_pos(*f);
+        if(choca<=CLYDE) {
+            Personaje* c=personaje+choca;
+            if(numper==PACMAN) {
+                if(c->estado==NORMAL) p->estado=MUERTO;
+                else if(c->estado==MIEDOSO) {
+                    c->estado=MUERTO;
+                    fanpun=(fanpun==0)?FANTASMA:fanpun*2;
+                    score+=fanpun;
+                }
+            } else if(choca==PACMAN) {
+                if(p->estado==NORMAL) c->estado=MUERTO;
+                else if(p->estado==MIEDOSO)  {
+                    p->estado=MUERTO;
+                    fanpun=(fanpun==0)?FANTASMA:fanpun*2;
+                    score+=fanpun;
+                }
+            }
+        }
+    } else if(l->punto) {
+        move=1;
+        if(numper==PACMAN) {
+            score+=PUNTO;
+            --comida;
+            l->punto=0;
+        }
+    } else if(l->bola) {
+        move=1;
+        if(numper==PACMAN) {
+            score+=BOLA;
+            --comida;
+            l->bola=0;
+            for(Uchar k=BLINKY;k<=CLYDE;k++) {
+                (personaje+k)->estado=MIEDOSO;
+            }
+            flag|=FMIEDO;
+        }
+    }
+    move=(move)?move:(l->pared)?0:1;
+    return move;
+}
+
+static void pac_key() {
+    //registra las teclas
+    listen(NONE);
+    Uchar direccion=0;
+    if(inkey('i')) direccion|=UP;
+    else if(inkey('k')) direccion|=DOWN;
+    if(inkey('j')) direccion|=LEFT;
+    else if(inkey('l')) direccion|=RIGHT;
+    if(inkey('Q')) flag|=FQUIT;
+    personaje->direccion|=direccion;
+}
+
+static void pac_mov() {
+    //movimiento del pacman a partir de las direcciones
+    Posicion f=personaje->posicion;
+    Uchar d=personaje->direccion;
+    if(d & UP) f.y--;
+    else if(d & DOWN) f.y++;
+    if(!pos_equ(f,personaje->posicion)) {
+        if(per_can_mov(PACMAN,&f)) {
+            personaje->posicion=f;
+            return;
+        } else personaje->direccion &= ~(UP|DOWN);
+    }
+    if(d & LEFT) f.x--;
+    else if(d & RIGHT) f.x++;
+    if(!pos_equ(f,personaje->posicion)) {
+        if(per_can_mov(PACMAN,&f)) {
+            personaje->posicion=f;
+            return;
+        } else personaje->direccion &= (LEFT|RIGHT);
+    }
+}
+
+//static void itr_way(Posicion a,Uchar salida,Posicion d) {
+//}
+
+//static Uchar fnd_dir(Posicion s,Posicion l) {
+    //obtiene la direccion 
+//}
+
+//static void bli_mov() {
+    //movimiento de blinki
+//}
+
+
+void per_mov() {
+    static Uchar paccmov=RVPC;
+    static Uchar fancmov=0;
+    Uchar move=0;
+    for(Uchar k=PACMAN;k<=CLYDE;k++) {
+        if(k==PACMAN) {
+            pac_key();
+            if(paccmov>=RVPC) {
+                paccmov=0;
+                pac_mov();
+            } else paccmov++;
+        } else if(k!=PACMAN) {
+            if(k==BLINKY) {
+                if(fancmov>=fanvel) {
+                    move=1;
+                    fancmov=0;
+                }
+                else fancmov++;
+            }
+            if(move) {
+                //fan_mov(k);
+            }
+        }
+    }
+}
+
+void fan_mie() {
+    static Ushort tick=0;
+    if(flag & FMIEDO) {
+        if(tick==MIETICK) {
+            for(Uchar k=BLINKY;k<=CLYDE;k++) {
+                (personaje+k)->estado=NORMAL;
+            }
+            flag&=(~FMIEDO);
+            tick=0;
+            fanpun=0;
+        } else tick++;
     }
 }
 
 void curse() {
     map_new();
     per_new();
-    map_shw();
-    per_shw();
-    listen(INPUT);
+    while(!(flag & FQUIT)) {
+        map_shw();
+        fan_mie();
+        per_shw();
+        per_mov();
+        pause(0.01);
+        cls();
+    }
 }
     
