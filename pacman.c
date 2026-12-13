@@ -266,16 +266,23 @@ static Uchar per_can_mov(Uchar numper,Posicion* f) {
     return move;
 }
 
+#define DSET(A) direccion=((direccion)?0:(A))
+
+static inline void swpkey(Uchar* val,Uchar f,Uchar cf) {
+    if(*val & cf) *val&=(~cf);
+    else *val|=f;
+}
+
 static void pac_key() {
     //registra las teclas
     listen(NONE);
     Uchar direccion=0;
-    if(inkey('i')) direccion|=UP;
-    else if(inkey('k')) direccion|=DOWN;
-    if(inkey('j')) direccion|=LEFT;
-    else if(inkey('l')) direccion|=RIGHT;
+    if(inkey('i')) direccion=UP;
+    else if(inkey('k')) direccion=DOWN; 
+    if(inkey('j')) direccion=LEFT;
+    else if(inkey('l')) direccion=RIGHT;
     if(inkey('Q')) flag|=FQUIT;
-    personaje->direccion|=direccion;
+    personaje->direccion=direccion;
 }
 
 static void pac_mov() {
@@ -296,7 +303,7 @@ static void pac_mov() {
         if(per_can_mov(PACMAN,&f)) {
             personaje->posicion=f;
             return;
-        } else personaje->direccion &= (LEFT|RIGHT);
+        } else personaje->direccion &=~(LEFT|RIGHT);
     }
 }
 
