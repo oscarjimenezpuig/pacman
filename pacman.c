@@ -266,21 +266,19 @@ static Uchar per_can_mov(Uchar numper,Posicion* f) {
     return move;
 }
 
-#define DSET(A) direccion=((direccion)?0:(A))
-
-static inline void swpkey(Uchar* val,Uchar f,Uchar cf) {
-    if(*val & cf) *val&=(~cf);
-    else *val|=f;
+static inline void swpdir(Uchar* val,Uchar fd) {
+    *val&=(~(8/fd));
+    *val|=fd;
 }
 
 static void pac_key() {
     //registra las teclas
     listen(NONE);
-    Uchar direccion=0;
-    if(inkey('i')) direccion=UP;
-    else if(inkey('k')) direccion=DOWN; 
-    if(inkey('j')) direccion=LEFT;
-    else if(inkey('l')) direccion=RIGHT;
+    Uchar direccion=personaje->direccion;
+    if(inkey('i')) swpdir(&direccion,UP);
+    else if(inkey('k')) swpdir(&direccion,DOWN); 
+    if(inkey('j')) swpdir(&direccion,LEFT);
+    else if(inkey('l')) swpdir(&direccion,RIGHT);
     if(inkey('Q')) flag|=FQUIT;
     personaje->direccion=direccion;
 }
@@ -291,24 +289,52 @@ static void pac_mov() {
     Uchar d=personaje->direccion;
     if(d & UP) f.y--;
     else if(d & DOWN) f.y++;
-    if(!pos_equ(f,personaje->posicion)) {
-        if(per_can_mov(PACMAN,&f)) {
-            personaje->posicion=f;
-            return;
-        } else personaje->direccion &= ~(UP|DOWN);
-    }
     if(d & LEFT) f.x--;
     else if(d & RIGHT) f.x++;
-    if(!pos_equ(f,personaje->posicion)) {
-        if(per_can_mov(PACMAN,&f)) {
-            personaje->posicion=f;
-            return;
-        } else personaje->direccion &=~(LEFT|RIGHT);
+    if(!pos_equ(f,personaje->posicion) && per_can_mov(PACMAN,&f)) {
+        personaje->posicion=f;
     }
+    personaje->direccion=0;
 }
 
-//static void itr_way(Posicion a,Uchar salida,Posicion d) {
-//}
+struct Nodo {
+    Uchar pos : 4;
+    Uchar cnt : 4;
+    Uchar stp;
+};
+
+static struct Nodo node_map[LABW][LABH];
+
+static Uchar chk_dir(Posicion a) {
+    //de una posicion se miran todas las direcciones posibles las salidas
+    Uchar dirr=0;
+    for(Uchar dir=UP;dir<=DOWN;dir=dir<<1) {
+        Posicion f=pos_dir(a,dir);
+        Localizacion l=mapa[f.x][f.y];
+        if(l.pared==0) dirr|=dir;
+    }
+    return dirr;
+}
+
+static struct Nodo nodo_new(Posicion p,Uchar dir,Uchar stp) {
+    node->pos=chk_dir(a);
+    node->cnt=8/dir;
+    node->stp++;
+}
+
+static int nodo_mov(Posicion p) {
+    for(Uchar dir=UP;dir<=DOWN;dir=dir<<1) {
+        if(nodo->pos & dir) {
+            Posicion n=pos_dir(
+
+static void back_node(struct Node* node,Uchar dir) {
+    node->pos &= (~dir);
+    if(node->pos==0) {
+        
+}
+
+static void itr_way(Posicion a,Uchar salida,Posicion d) {
+  }
 
 //static Uchar fnd_dir(Posicion s,Posicion l) {
     //obtiene la direccion 
