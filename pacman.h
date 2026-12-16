@@ -101,8 +101,8 @@ typedef Localizacion Mapa[LABW][LABH];
 
 typedef struct {
     struct {
-        Uchar direcciones : 4; //direcciones posibles
-        Uchar ultima : 4; //direccion prohibida
+        Uchar hijos : 4; //direcciones posibles
+        Uchar padre : 4; //direccion prohibida
     };
     Ushort paso;
 } Nodo;
