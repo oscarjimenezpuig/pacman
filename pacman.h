@@ -65,6 +65,9 @@
 //miedo fantasmas
 #define MIETICK 1000 //numero de ticks que los fantasmas estan en miedo
 
+//nodo nulo
+#define NULNOD (Nodo){{0,0},0}
+
 //TIPOS_pacman
 
 typedef unsigned char Uchar;
@@ -96,6 +99,20 @@ typedef struct {
 
 typedef Localizacion Mapa[LABW][LABH];
 
+typedef struct {
+    struct {
+        Uchar direcciones : 4; //direcciones posibles
+        Uchar ultima : 4; //direccion prohibida
+    };
+    Ushort paso;
+} Nodo;
+
+typedef struct {
+    Nodo nodo[LABW][LABH];
+    Ushort paso;
+    Uchar dir;
+} Camino;
+
 //Variables
 
 extern Personaje personaje[PERSONAJES]; //guarda todos los personajes
@@ -107,6 +124,7 @@ extern Ushort comida; //contaje de todos los puntos que hay
 extern Uchar fanvel; //velocidad de los fantasmas
 extern Ushort fanpun; //puntuacion del fantasma
 extern Uchar flag; //banderas
+extern Camino camino; //camino
 
 //FUNCIONES
 

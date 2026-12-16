@@ -7,7 +7,7 @@
 Posicion pos_dir(const Posicion p,const Uchar d) {
     Posicion cp=p;
     Uchar dir=d;
-    for(Uchar cd=UP;cd<=RIGHT && dir;cd=cd<<1) {
+    for(Uchar cd=UP;cd<=DOWN && dir;cd=cd<<1) {
         if(cd & dir) {
             switch(cd) {
                 case UP: 
@@ -119,7 +119,7 @@ void map_shw() {
             Localizacion l=mapa[c][f];
             char ch=0;
             if(l.pared) {
-                BKG=WHITE;
+                BKG=BLUE;
                 ch=' ';
             } else if(l.punto || l.bola) {
                 INK=WHITE;
@@ -136,6 +136,143 @@ void map_shw() {
         }
     }
 }
+
+// Camino
+
+#include <stdio.h> //dbg
+
+Camino camino;
+
+static void cam_clr() {
+    //se limpia el camino
+    for(Uchar f=0;f<LABH;f++) {
+        for(Uchar c=0;c<LABW;c++) {
+            camino.nodo[c][f]=NULNOD;
+        }
+    }
+    camino.paso=LABH*LABW;
+    camino.dir=0;
+}
+
+static Nodo cam_nod_get(Posicion p) {
+    if(p.x>=0 && p.x<LABW && p.y>=0 && p.y<LABH) return camino.nodo[p.x][p.y];
+    return NULNOD;
+}
+
+static Uchar cam_nod_set(Posicion p,Nodo n) {
+    if(p.x>=0 && p.x<LABW && p.y>=0 && p.y<LABH) {
+        camino.nodo[p.x][p.y]=n;
+        return 1;
+    }
+    return 0;
+}
+
+static void nod_prt(Posicion p) {
+    Nodo n=cam_nod_get(p);
+    printf("(%i,%i) -> dir=%i cdir=%i paso=%i\n",p.x,p.y,n.direcciones,n.ultima,n.paso);
+}
+
+//continuar con el tema del camino aqui
+
+static Uchar nod_is_nul(Nodo n) {
+    //dice si un nodo es nulo
+    return n.direcciones==0 && n.ultima==0 && n.paso==0;
+}
+
+static void nodo_erase(Posicion p) {
+    Nodo npa=camino[p.x][p.y];
+    if(!nod_is_nul(npa)) {
+        Uchar dir=npa.ultima;
+        camino[p.x][p.y]=NULNOD;
+        Posicion n=pos_dir(p,dir);
+        Nodo* nnn=&(camino[n.x][n.y]);
+        if(dir) {
+            Uchar cdir=8/dir;
+            nnn->direcciones &=(~cdir);
+        }
+        if(nnn->direcciones==0) nodo_erase(n);
+    }
+}
+
+static Uchar nodo_new(Posicion p,Uchar dir,Uchar paso) {
+    Nodo n=NULNOD;
+    Nodo npa=camino[p.x][p.y];
+    if(nod_is_nul(npa) || npa.paso>paso) {
+        n.ultima=(dir==0)?0:8/dir;
+        n.paso=paso;
+        for(Uchar d=UP;d<=DOWN;d=d<<1) {
+            if(d!=n.ultima) {
+                Posicion f=pos_dir(p,d);
+                if(f.x>=0 && f.x<LABW && f.y>=0 && f.y<LABH) {
+                    Localizacion l=mapa[f.x][f.y];
+                    if(l.pared==0) n.direcciones|=d;
+                    printf("De %i,%i dir=%i pos=%i,%i pared=%i\n",p.x,p.y,d,f.x,f.y,l.pared);//dbg
+                }
+            }
+        }
+        if(!nod_is_nul(npa)) {
+            nodo_erase(p);
+        }
+        camino[p.x][p.y]=n;
+        printf("Nuevo ");nod_prt(p);//dbg
+        return 1;
+    }
+    return 0;
+}
+
+static void cam_itr(Posicion a,Posicion l) {
+    if(!pos_equ(a,l)) {
+        Nodo na=camino[a.x][a.y];
+        if(na.direcciones==0) nodo_erase(a);
+        else {
+            for(Uchar dir=UP;dir<=DOWN;dir=dir<<1) {
+                if(dir & na.direcciones) {
+                    Posicion np=pos_dir(a,dir);
+                    if(nodo_new(np,dir,na.paso+1)) cam_itr(np,l);
+                }
+            }
+        }
+    }
+}   
+
+static Uchar cam_new(Posicion s,Posicion l) {
+    //funcion que te devueleve la direccion que ha de seguir
+    cam_nul();
+    nodo_new(s,0,0);
+    cam_itr(s,l);
+    Nodo ns=camino[s.x][s.y];
+    for(Uchar dir=UP;dir<=DOWN;dir=dir<<1) {
+        if(ns.direcciones & dir) {
+            Posicion p=pos_dir(s,dir);
+            Localizacion l=mapa[p.x][p.y];
+            if(l.hay_personaje && !pos_equ(personaje[PACMAN].posicion,p)) {
+                return dir;
+            }
+        }
+    }
+    return NONE;
+}
+
+static void cam_prt(Posicion s,Posicion l) {
+    //impresion del camino (debug)
+    for(Uchar f=0;f<LABH;f++) {
+        for(Uchar c=0;c<LABW;c++) {
+            if(f==s.y && c==s.x) printf("S");
+            else if(f==l.y && c==l.x) printf("L");
+            else {
+                Nodo n=camino[c][f];
+                Localizacion l=mapa[c][f];
+                if(l.pared) {
+                    printf("#");
+                } else if(!nod_is_nul(n)) {
+                    printf("*");
+                } else printf(" ");
+            }
+        }
+        printf("\n");
+    }
+}
+    
 
 //Personajes
 
@@ -179,17 +316,15 @@ void per_shw() {
                 ATR=BOLD;
                 chr='@';
             } else {
-                BKG=(k==1)?RED:(k==2)?MAGENTA:(k==3)?CYAN:GREEN;
-                INK=WHITE;
+                INK=(k==1)?RED:(k==2)?MAGENTA:(k==3)?CYAN:GREEN;
                 ATR=BOLD;
-                chr='"';
+                chr='A';
             }
         } else if(p.estado==MIEDOSO) {
             if(k>=BLINKY && k<=CLYDE) {
-                BKG=BLUE;
+                INK=BLUE;
                 ATR=BOLD;
-                INK=WHITE;
-                chr='"';
+                chr='A';
             }
         } else if(p.estado==MUERTO) {
             if(k>=BLINKY && k<=CLYDE) {
@@ -297,45 +432,6 @@ static void pac_mov() {
     personaje->direccion=0;
 }
 
-struct Nodo {
-    Uchar pos : 4;
-    Uchar cnt : 4;
-    Uchar stp;
-};
-
-static struct Nodo node_map[LABW][LABH];
-
-static Uchar chk_dir(Posicion a) {
-    //de una posicion se miran todas las direcciones posibles las salidas
-    Uchar dirr=0;
-    for(Uchar dir=UP;dir<=DOWN;dir=dir<<1) {
-        Posicion f=pos_dir(a,dir);
-        Localizacion l=mapa[f.x][f.y];
-        if(l.pared==0) dirr|=dir;
-    }
-    return dirr;
-}
-
-static struct Nodo nodo_new(Posicion p,Uchar dir,Uchar stp) {
-    node->pos=chk_dir(a);
-    node->cnt=8/dir;
-    node->stp++;
-}
-
-static int nodo_mov(Posicion p) {
-    for(Uchar dir=UP;dir<=DOWN;dir=dir<<1) {
-        if(nodo->pos & dir) {
-            Posicion n=pos_dir(
-
-static void back_node(struct Node* node,Uchar dir) {
-    node->pos &= (~dir);
-    if(node->pos==0) {
-        
-}
-
-static void itr_way(Posicion a,Uchar salida,Posicion d) {
-  }
-
 //static Uchar fnd_dir(Posicion s,Posicion l) {
     //obtiene la direccion 
 //}
@@ -397,4 +493,15 @@ void curse() {
         cls();
     }
 }
+
+//debug
+
+int main() {
+    map_new();
+    Posicion i={1,1};
+    Posicion f={2,2};
+    cam_new(i,f);
+    cam_prt(i,f);
+}
+
     
