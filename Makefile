@@ -3,7 +3,7 @@
 # ============================================================
 
 TARGET = pacman
-SRCS   = curse.c pacman.c
+SRCS   = curse.c posicion.c mapa.c camino.c  personaje.c jugador.c fantasmas.c pacman.c
 
 # Archivo que almacena el tipo de compilación
 # N = normal

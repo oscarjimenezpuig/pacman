@@ -65,9 +65,6 @@
 //miedo fantasmas
 #define MIETICK 1000 //numero de ticks que los fantasmas estan en miedo
 
-//nodo nulo
-#define NULNOD (Nodo){{0,0},0}
-
 //TIPOS_pacman
 
 typedef unsigned char Uchar;
@@ -99,20 +96,6 @@ typedef struct {
 
 typedef Localizacion Mapa[LABW][LABH];
 
-typedef struct {
-    struct {
-        Uchar hijos : 4; //direcciones posibles
-        Uchar padre : 4; //direccion prohibida
-    };
-    Ushort paso;
-} Nodo;
-
-typedef struct {
-    Nodo nodo[LABW][LABH];
-    Ushort paso;
-    Uchar dir;
-} Camino;
-
 //Variables
 
 extern Personaje personaje[PERSONAJES]; //guarda todos los personajes
@@ -124,11 +107,10 @@ extern Ushort comida; //contaje de todos los puntos que hay
 extern Uchar fanvel; //velocidad de los fantasmas
 extern Ushort fanpun; //puntuacion del fantasma
 extern Uchar flag; //banderas
-extern Camino camino; //camino
 
 //FUNCIONES
 
-//Posicion
+// posicion.c
 
 Posicion pos_dir(const Posicion p,const Uchar d);
 //nueva posicion a partir de la direccion
@@ -138,24 +120,52 @@ Uchar dir_pos(Posicion d,Posicion o);
 
 Uchar pos_equ(Posicion a,Posicion b);
 //igualdad de posicion
+
 Ushort pos_dis(Posicion a,Posicion b);
 //distancia Manhattan entre dos posiciones
 
-// Mapa
+// mapa.c
 
 void map_new();
 //se define el mapa a partir del nivel
 
+Uchar map_get(Posicion p,Localizacion* l);
+//consigue la localizacion de la posicion
+
+Uchar map_sal(Posicion p,Uchar* dir);
+//da todas las salidas de una posicion (guardadas en dir) la funcion devuelve el numero de salidas
+
 void map_shw();
 //muestra el mapa por pantalla
 
-// Personajes
+// camino.c
+
+Uchar cam_new(Posicion s,Posicion l,Uchar dir_fan);
+//da la direccion que hay que coger para hacer un camino de s a l donde dir_fan es la direccion que tiene actualmente el fantasma
+
+// personaje.c
 
 void per_new();
 //definicion de todos los personajes
 
+Uchar per_can_mov(Uchar personaje,Posicion* f);
+//dice si un personaje se puede mover a la posicion f
+
+void per_mov();
+//movimiento de todos los personajes activos
+
 void per_shw();
 //se muestran los personajes
+
+//jugador.c
+
+void pac_key();
+//registro de las teclas pulsadas por el pacman que le dan la direccion
+
+void pac_mov();
+//movimiento del pacman a partir de las direcciones guardadas
+
+//fantasma.c
 
 void fan_mie();
 //mira si los fantasmas estan o no en estado de miedo

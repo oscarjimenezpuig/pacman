@@ -267,7 +267,9 @@ void show() {
 	refresh();
 }
 
+/*
 int main() {
 	_init();
 	curse();
 }
+*/
